@@ -48,14 +48,17 @@ def get_commit_checks_result(commits: Sequence[Commit]) -> tuple[bool, str]:
 
     subject_markers = get_subject_markers(messages)
 
-    fixups, squashes = (
-        sum(1 for subject_marker in subject_markers if subject_marker == marker) for marker in ("fixup!", "squash!")
-    )
+    marker_names = {marker: marker.removesuffix("!") for marker in ("fixup!", "squash!", "amend!")}
+    marker_counts = {
+        marker: sum(1 for subject_marker in subject_markers if subject_marker == marker)
+        for marker in marker_names.keys()
+    }
 
-    if fixups or squashes:
-        return False, f"{fixups} fixup and {squashes} squash commits found"
+    if any(marker_counts.values()):
+        marker_summaries = [f"{count} {marker_names[marker]}" for marker, count in marker_counts.items()]
+        return False, f"{', '.join(marker_summaries)} commits found"
     else:
-        logger.info("No fixups or squashes found, check passed!")
+        logger.info(f"No {', '.join(marker_names.values())} commits found, check passed!")
 
     invalid_llm_attributions = sum(
         1
